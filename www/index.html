@@ -1,0 +1,2296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2A1B18">
+<title>MONETA — Grand Exchange</title>
+<style>
+:root {
+  --ivory: #F6EFE6;
+  --alabaster: #FFFBF5;
+  --marble: #EDE3D4;
+  --oxblood: #4A1525;
+  --oxblood-dark: #2F0C17;
+  --espresso: #2A1B18;
+  --espresso-soft: #3D2924;
+  --brass: #D8A94B;
+  --brass-hi: #F7DF9C;
+  --brass-lo: #8E6721;
+  --teal: #145C63;
+  --teal-hi: #1F838C;
+  --red: #C4362B;
+  --red-dark: #8C1F17;
+  --ink: #1E1918;
+  --ink-muted: #5C4E4A;
+  --serif: Georgia, 'Times New Roman', serif;
+  --mono: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --shadow-deep: 0 10px 24px rgba(24, 12, 10, 0.42);
+  --shadow-soft: 0 4px 12px rgba(42, 27, 24, 0.16);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--espresso);
+  color: var(--ink);
+  font-family: var(--sans);
+}
+
+/* FX Canvas */
+#fx-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 90;
+}
+
+/* App Shell */
+#app {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  height: 100dvh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(circle at 50% 0%, #5B1C2F 0%, var(--oxblood) 30%, var(--espresso) 100%);
+  box-shadow: 0 0 40px rgba(0,0,0,0.65);
+  overflow: hidden;
+}
+
+/* Subtle Art Deco Chevron Frame */
+#app::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(135deg, rgba(216,169,75,0.04) 0 1px, transparent 1px 14px),
+    repeating-linear-gradient(-135deg, rgba(216,169,75,0.04) 0 1px, transparent 1px 14px);
+  z-index: 0;
+}
+
+/* ===== TOP BAR (18%) ===== */
+#top-bar {
+  position: relative;
+  z-index: 10;
+  flex: 0 0 17.5%;
+  min-height: 112px;
+  max-height: 142px;
+  padding: max(8px, env(safe-area-inset-top)) 10px 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: linear-gradient(180deg, #3A101D 0%, var(--oxblood) 68%, var(--espresso) 100%);
+  border-bottom: 2px solid var(--brass);
+  box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+}
+
+.hud-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.brand-mini {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.brand-crest {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--brass-hi), var(--brass), var(--brass-lo));
+  color: var(--espresso);
+  font-family: var(--serif);
+  font-weight: 900;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #FFF2C2;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+}
+
+.brand-title {
+  font-family: var(--serif);
+  color: var(--brass-hi);
+  font-size: 14px;
+  letter-spacing: 0.14em;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.6);
+  line-height: 1.05;
+}
+
+.brand-sub {
+  font-size: 8.5px;
+  letter-spacing: 0.16em;
+  color: rgba(247,223,156,0.75);
+  font-family: var(--sans);
+  text-transform: uppercase;
+}
+
+.hud-stats {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.stat-pill {
+  background: rgba(24, 12, 10, 0.58);
+  border: 1px solid rgba(216,169,75,0.55);
+  border-radius: 6px;
+  padding: 2px 6px;
+  text-align: center;
+  min-width: 44px;
+}
+
+.stat-pill .lbl {
+  font-size: 7.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--brass);
+  display: block;
+}
+
+.stat-pill .val {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--alabaster);
+  display: block;
+}
+
+.icon-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid var(--brass);
+  background: linear-gradient(180deg, #4E202E, #2E0F19);
+  color: var(--brass-hi);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.4);
+}
+.icon-btn:active { transform: translateY(1px); }
+
+/* 3D Rotating Brass Rate Cylinder */
+.cylinder-housing {
+  position: relative;
+  height: 44px;
+  margin-top: 4px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #1E1210 0%, #3A2721 45%, #1E1210 100%);
+  border: 1.5px solid var(--brass);
+  box-shadow: inset 0 3px 8px rgba(0,0,0,0.78), 0 2px 6px rgba(0,0,0,0.35);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px;
+  perspective: 900px;
+  overflow: hidden;
+}
+
+.cylinder-housing::before,
+.cylinder-housing::after {
+  content: "";
+  width: 8px;
+  height: 30px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, var(--brass-lo), var(--brass-hi), var(--brass), var(--brass-lo));
+  box-shadow: 0 0 6px rgba(0,0,0,0.6);
+  flex-shrink: 0;
+}
+
+.drum-viewport {
+  position: relative;
+  flex: 1;
+  height: 36px;
+  margin: 0 6px;
+  transform-style: preserve-3d;
+  cursor: pointer;
+}
+
+.drum-rotor {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(.22,.85,.32,1.15);
+}
+
+.drum-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #8F6822 0%, #F7DF9C 18%, #E4B95E 50%, #B88632 84%, #6D4E18 100%);
+  color: var(--espresso);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 10.5px;
+  font-weight: 800;
+  backface-visibility: hidden;
+  border: 1px solid rgba(42,27,24,0.35);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.6);
+}
+
+.drum-face .rate-item {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+.drum-face .code {
+  background: var(--espresso);
+  color: var(--brass-hi);
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+}
+
+/* ===== CENTER COUNTER (34.5%) ===== */
+#counter-zone {
+  position: relative;
+  z-index: 5;
+  flex: 0 0 34.5%;
+  min-height: 215px;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 10px 4px;
+  background: linear-gradient(180deg, #2D181C 0%, #3E1C24 44%, #261815 100%);
+  border-bottom: 3px solid var(--brass);
+  overflow: hidden;
+}
+
+/* Traveller Window Arch */
+.teller-window {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 12px 12px 4px 4px;
+  background: linear-gradient(180deg, rgba(255,251,245,0.97) 0%, rgba(240,231,216,0.96) 100%);
+  border: 2px solid var(--brass);
+  box-shadow: inset 0 2px 10px rgba(42,27,24,0.16), 0 4px 10px rgba(0,0,0,0.35);
+  min-height: 76px;
+}
+
+.avatar-wrap {
+  flex: 0 0 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.avatar-frame {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--brass-hi), var(--brass-lo));
+  padding: 2px;
+  box-shadow: 0 3px 6px rgba(0,0,0,0.28);
+}
+
+.avatar-frame svg {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--ivory);
+  display: block;
+}
+
+.traveller-tag {
+  font-size: 7.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: var(--oxblood);
+  color: var(--brass-hi);
+  white-space: nowrap;
+}
+.traveller-tag.vip {
+  background: var(--teal);
+  color: #FFFBF5;
+}
+
+.speech-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.speech-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.traveller-name {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--oxblood);
+}
+
+.selected-cur-badge {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 800;
+  background: var(--teal);
+  color: var(--alabaster);
+  padding: 1px 6px;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+.selected-cur-badge.unset {
+  background: #8D7D74;
+}
+
+.speech-text {
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: var(--ink);
+  font-weight: 500;
+}
+.speech-text strong {
+  color: var(--oxblood);
+  font-weight: 800;
+}
+
+/* Patience bar */
+.patience-track {
+  width: 100%;
+  height: 5px;
+  background: rgba(42,27,24,0.16);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-top: 2px;
+}
+.patience-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, var(--teal-hi), var(--brass));
+  transition: width 0.2s linear, background 0.3s;
+}
+.patience-fill.low {
+  background: linear-gradient(90deg, var(--red), #E06B3D);
+}
+
+/* 3D Perspective Marble & Brass Pass-Through Tray */
+.tray-stage {
+  position: relative;
+  flex: 1;
+  margin-top: 5px;
+  perspective: 720px;
+  display: flex;
+  flex-direction: column;
+}
+
+.marble-tray {
+  position: relative;
+  flex: 1;
+  border-radius: 10px;
+  background:
+    radial-gradient(ellipse at 25% 20%, rgba(255,255,255,0.65) 0%, transparent 55%),
+    linear-gradient(145deg, #F6EFE6 0%, #E7DCCB 46%, #D7C7B2 100%);
+  border: 2.5px solid var(--brass);
+  box-shadow: inset 0 6px 14px rgba(42,27,24,0.22), 0 8px 18px rgba(0,0,0,0.45);
+  transform: rotateX(10deg);
+  transform-origin: center bottom;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 8px;
+  overflow: hidden;
+}
+
+.marble-tray.uv-glint::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid rgba(255, 210, 90, 0.85);
+  border-radius: 8px;
+  box-shadow: inset 0 0 18px rgba(255, 196, 61, 0.45);
+  pointer-events: none;
+  animation: prismPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes prismPulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+.uv-beam {
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  width: 66px;
+  left: -80px;
+  background: linear-gradient(90deg, transparent, rgba(20, 184, 198, 0.38), rgba(247, 223, 156, 0.52), rgba(20, 184, 198, 0.38), transparent);
+  border-left: 1.5px solid rgba(255,255,255,0.75);
+  border-right: 1.5px solid rgba(255,255,255,0.75);
+  pointer-events: none;
+  z-index: 15;
+  transform: skewX(-12deg);
+}
+
+.uv-beam.sweep {
+  animation: uvSweep 0.9s cubic-bezier(.3,.7,.2,1) forwards;
+}
+
+@keyframes uvSweep {
+  0% { left: -80px; opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { left: 108%; opacity: 0; }
+}
+
+.bills-fan {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  gap: 0;
+  padding: 2px 4px;
+}
+
+.bill-card {
+  position: relative;
+  width: 108px;
+  height: 60px;
+  margin-left: -18px;
+  border-radius: 5px;
+  box-shadow: 0 5px 10px rgba(30,25,24,0.34);
+  cursor: pointer;
+  transition: transform 0.25s cubic-bezier(.2,.8,.3,1.2), box-shadow 0.2s;
+  transform-style: preserve-3d;
+  animation: billSlideIn 0.45s cubic-bezier(.2,.85,.3,1) backwards;
+}
+.bill-card:first-child { margin-left: 0; }
+.bill-card.selected-bill {
+  transform: translateY(-9px) scale(1.06) rotate(0deg) !important;
+  z-index: 12 !important;
+  box-shadow: 0 12px 18px rgba(30,25,24,0.48), 0 0 0 2px var(--brass-hi);
+}
+
+.bill-card svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: 5px;
+}
+
+@keyframes billSlideIn {
+  0% { opacity: 0; transform: translateY(-40px) scale(0.85) rotateX(35deg); }
+  100% { opacity: 1; }
+}
+
+.bill-stamp {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(1.8) rotate(-14deg);
+  transition: transform 0.22s cubic-bezier(.15,.9,.25,1.2), opacity 0.2s;
+}
+.bill-stamp.show {
+  opacity: 1;
+  transform: scale(1) rotate(-12deg);
+}
+.bill-stamp span {
+  font-family: var(--serif);
+  font-weight: 900;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 2.5px solid var(--red);
+  background: rgba(255,251,245,0.92);
+  color: var(--red);
+  box-shadow: 0 2px 8px rgba(196,54,43,0.45);
+}
+.bill-stamp.real span {
+  border-color: var(--teal);
+  color: var(--teal);
+  font-size: 10px;
+}
+
+.tray-subtotal {
+  position: absolute;
+  top: 3px;
+  right: 6px;
+  background: rgba(42,27,24,0.82);
+  color: var(--brass-hi);
+  font-family: var(--mono);
+  font-size: 9px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  z-index: 6;
+}
+
+/* Action strip under tray */
+.counter-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.action-btn {
+  flex: 1;
+  height: 30px;
+  border-radius: 6px;
+  border: 1.5px solid var(--brass);
+  font-family: var(--sans);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.action-btn:active { transform: translateY(2px); }
+
+.btn-uv {
+  background: linear-gradient(180deg, #1E7D86, var(--teal));
+  color: var(--alabaster);
+  border-color: #8FE0E6;
+  box-shadow: 0 3px 0 #0B3A3F;
+}
+.btn-trick {
+  background: linear-gradient(180deg, #DA4B3F, var(--red));
+  color: var(--alabaster);
+  border-color: #FFABA3;
+  box-shadow: 0 3px 0 var(--red-dark);
+}
+.btn-ledger {
+  flex: 0.65;
+  background: linear-gradient(180deg, var(--brass-hi), var(--brass));
+  color: var(--espresso);
+  border-color: #FFF3C8;
+  box-shadow: 0 3px 0 var(--brass-lo);
+}
+
+/* ===== BOTTOM DESK (48%) ===== */
+#desk-zone {
+  position: relative;
+  z-index: 8;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, var(--ivory) 0%, #E9DEC9 100%);
+  overflow: hidden;
+}
+
+.desk-tabs {
+  display: flex;
+  background: var(--espresso);
+  padding: 4px 8px 0;
+  gap: 6px;
+  border-bottom: 2px solid var(--brass);
+}
+
+.tab-btn {
+  flex: 1;
+  height: 30px;
+  border: 1.5px solid rgba(216,169,75,0.45);
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  background: #3B2823;
+  color: rgba(246,239,230,0.72);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.tab-btn.active {
+  background: var(--ivory);
+  color: var(--oxblood);
+  border-color: var(--brass);
+  box-shadow: 0 -2px 6px rgba(0,0,0,0.18);
+}
+
+.tab-panel {
+  display: none;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  padding: 6px 8px max(6px, env(safe-area-inset-bottom));
+  overflow: hidden;
+}
+.tab-panel.active {
+  display: flex;
+}
+
+/* Tab 1: Vault Currency Drawer */
+.drawer-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 5px;
+}
+
+.search-input {
+  width: 100%;
+  height: 30px;
+  border-radius: 6px;
+  border: 1.5px solid #BBA88C;
+  background: var(--alabaster);
+  color: var(--ink);
+  font-size: 12px;
+  padding: 0 10px;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.search-input:focus {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 2px rgba(20,92,99,0.16);
+}
+
+.region-pills {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 1px;
+}
+.region-pills::-webkit-scrollbar { display: none; }
+
+.reg-pill {
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border-radius: 12px;
+  border: 1px solid #BBA88C;
+  background: var(--alabaster);
+  color: var(--ink-muted);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.reg-pill.active {
+  background: var(--oxblood);
+  color: var(--brass-hi);
+  border-color: var(--brass);
+}
+.reg-pill.atlas-hint {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 2px rgba(20,92,99,0.35);
+  color: var(--teal);
+  font-weight: 800;
+}
+
+.vault-grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  padding-right: 2px;
+  align-content: start;
+}
+
+.cur-slot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 5px 7px;
+  border-radius: 7px;
+  background: var(--alabaster);
+  border: 1.5px solid #D3C4AE;
+  cursor: pointer;
+  text-align: left;
+  box-shadow: 0 2px 3px rgba(42,27,24,0.08);
+}
+.cur-slot:active { transform: scale(0.98); }
+.cur-slot.picked {
+  border-color: var(--teal);
+  background: #E6F4F5;
+  box-shadow: 0 0 0 1.5px var(--teal);
+}
+
+.cur-swatch {
+  width: 6px;
+  height: 28px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.cur-info {
+  flex: 1;
+  min-width: 0;
+}
+.cur-country {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cur-sub {
+  font-size: 8.5px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cur-rate-col {
+  text-align: right;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.cur-code {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--oxblood);
+}
+.cur-rate {
+  font-size: 9px;
+  color: var(--teal);
+  font-weight: 700;
+}
+
+/* Tab 2: 3D Brass Adding Machine & Payout */
+.calc-layout {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.displays-row {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 6px;
+}
+
+.odometer-box {
+  background: linear-gradient(180deg, #1E1513 0%, #2F211D 100%);
+  border: 1.5px solid var(--brass);
+  border-radius: 7px;
+  padding: 4px 7px;
+  box-shadow: inset 0 3px 6px rgba(0,0,0,0.65);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.odo-lbl {
+  display: flex;
+  justify-content: space-between;
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--brass);
+}
+
+.odo-val {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--brass-hi);
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+}
+
+.odo-val.payout-num {
+  color: #8CF0DF;
+}
+
+.payout-input-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.copy-btn {
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--brass);
+  background: linear-gradient(180deg, var(--brass-hi), var(--brass));
+  color: var(--espresso);
+  font-size: 9px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.copy-btn:active { transform: translateY(1px); }
+
+.quick-add-row {
+  display: flex;
+  gap: 4px;
+}
+.qa-btn {
+  flex: 1;
+  height: 24px;
+  border-radius: 5px;
+  border: 1px solid #B5996A;
+  background: #FFF8EC;
+  color: var(--espresso);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.qa-btn:active { transform: translateY(1px); background: #F4E4C3; }
+.qa-btn.locked { opacity: 0.45; }
+
+.calc-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.k-btn {
+  border-radius: 8px;
+  border: 1.5px solid #B89D72;
+  background: linear-gradient(180deg, #FFFDF8 0%, #EFE4D2 100%);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #9D8256, 0 4px 6px rgba(0,0,0,0.16);
+  transition: transform 0.06s, box-shadow 0.06s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.k-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 #9D8256;
+}
+.k-btn.op {
+  background: linear-gradient(180deg, var(--brass-hi), var(--brass));
+  color: var(--espresso);
+  border-color: var(--brass-lo);
+  box-shadow: 0 3px 0 var(--brass-lo);
+}
+.k-btn.mem {
+  background: linear-gradient(180deg, #1E7D86, var(--teal));
+  color: var(--alabaster);
+  border-color: #0D4045;
+  box-shadow: 0 3px 0 #0B363B;
+  font-size: 11px;
+}
+.k-btn.clr {
+  background: linear-gradient(180deg, #D95348, var(--red));
+  color: var(--alabaster);
+  border-color: var(--red-dark);
+  box-shadow: 0 3px 0 var(--red-dark);
+}
+
+.slide-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.slide-payout-btn {
+  flex: 1;
+  height: 36px;
+  border-radius: 8px;
+  border: 2px solid #FFF2C2;
+  background: linear-gradient(180deg, #F7DF9C 0%, #D8A94B 52%, #A67925 100%);
+  color: var(--espresso);
+  font-family: var(--serif);
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #6D4E18, 0 6px 12px rgba(0,0,0,0.28);
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+.slide-payout-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #6D4E18;
+}
+
+/* ===== TOAST FEEDBACK ===== */
+#toast {
+  position: fixed;
+  top: 18%;
+  left: 50%;
+  transform: translate(-50%, -14px);
+  z-index: 120;
+  max-width: 88vw;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.22s;
+  border: 1.5px solid var(--brass-hi);
+  box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+}
+#toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+#toast.good { background: var(--teal); color: var(--alabaster); }
+#toast.bad { background: var(--red); color: var(--alabaster); }
+#toast.info { background: var(--espresso); color: var(--brass-hi); }
+
+/* ===== MODALS & TITLE ===== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(20, 10, 10, 0.82);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+.modal-backdrop.open {
+  display: flex;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 440px;
+  max-height: 86dvh;
+  background: linear-gradient(180deg, var(--alabaster) 0%, var(--ivory) 100%);
+  border: 2.5px solid var(--brass);
+  border-radius: 14px;
+  box-shadow: 0 18px 40px rgba(0,0,0,0.65);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.modal-head {
+  background: linear-gradient(180deg, #5B1C2F, var(--oxblood));
+  color: var(--brass-hi);
+  padding: 10px 14px;
+  border-bottom: 2px solid var(--brass);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.modal-head h2 {
+  font-family: var(--serif);
+  font-size: 16px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.modal-body {
+  padding: 12px 14px;
+  overflow-y: auto;
+  flex: 1;
+  color: var(--ink);
+}
+
+/* Title Screen */
+#title-screen {
+  background: radial-gradient(circle at 50% 25%, #6A1F35 0%, var(--oxblood) 45%, #1E110F 100%);
+  z-index: 150;
+}
+
+.title-card {
+  width: 100%;
+  max-width: 390px;
+  padding: 24px 20px 20px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(42,27,24,0.94), rgba(26,14,14,0.96));
+  border: 2.5px solid var(--brass);
+  box-shadow: 0 20px 44px rgba(0,0,0,0.72), inset 0 0 28px rgba(216,169,75,0.12);
+  text-align: center;
+  color: var(--ivory);
+}
+
+.title-crest {
+  width: 66px;
+  height: 66px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--brass-hi), var(--brass), var(--brass-lo));
+  border: 2.5px solid #FFF4CE;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--serif);
+  font-size: 32px;
+  font-weight: 900;
+  color: var(--espresso);
+  box-shadow: 0 6px 18px rgba(216,169,75,0.38);
+}
+
+.title-h1 {
+  font-family: var(--serif);
+  font-size: 30px;
+  letter-spacing: 0.2em;
+  color: var(--brass-hi);
+  text-shadow: 0 2px 6px rgba(0,0,0,0.7);
+}
+.title-sub {
+  font-family: var(--serif);
+  font-size: 12px;
+  letter-spacing: 0.28em;
+  color: var(--brass);
+  margin: 3px 0 14px;
+  text-transform: uppercase;
+}
+
+.title-desc {
+  font-size: 12px;
+  line-height: 1.45;
+  color: rgba(246,239,230,0.88);
+  margin-bottom: 16px;
+}
+
+.primary-btn {
+  width: 100%;
+  height: 44px;
+  border-radius: 10px;
+  border: 2px solid #FFF4CE;
+  background: linear-gradient(180deg, var(--brass-hi), var(--brass), var(--brass-lo));
+  color: var(--espresso);
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  margin-bottom: 8px;
+  box-shadow: 0 4px 0 #5C4114;
+}
+.primary-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #5C4114; }
+
+.secondary-btn {
+  width: 100%;
+  height: 36px;
+  border-radius: 8px;
+  border: 1.5px solid var(--brass);
+  background: rgba(20,92,99,0.28);
+  color: var(--brass-hi);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  margin-bottom: 6px;
+}
+
+.copyright {
+  margin-top: 12px;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: rgba(247,223,156,0.72);
+  font-family: var(--serif);
+}
+
+/* Audit & Upgrades */
+.audit-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 0;
+  border-bottom: 1px dashed #D0C0A8;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.audit-row.total {
+  border-bottom: 2px solid var(--oxblood);
+  font-weight: 900;
+  font-size: 14px;
+  color: var(--oxblood);
+  margin-top: 4px;
+}
+
+.upgrade-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px;
+  margin-bottom: 6px;
+  border-radius: 8px;
+  background: var(--alabaster);
+  border: 1.5px solid #D3C4AE;
+}
+.up-info { flex: 1; }
+.up-title { font-weight: 800; font-size: 12px; color: var(--oxblood); }
+.up-desc { font-size: 10.5px; color: var(--ink-muted); margin-top: 2px; }
+.up-buy {
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1.5px solid var(--brass-lo);
+  background: linear-gradient(180deg, var(--brass-hi), var(--brass));
+  color: var(--espresso);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.up-buy.owned {
+  background: var(--teal);
+  color: var(--alabaster);
+  border-color: var(--teal);
+}
+.up-buy:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.ledger-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 5px 4px;
+  border-bottom: 1px solid #E2D6C3;
+  font-size: 11px;
+}
+.ledger-row .l-rate {
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--teal);
+}
+</style>
+</head>
+<body>
+
+<canvas id="fx-canvas"></canvas>
+
+<div id="app">
+  <!-- TOP BAR -->
+  <header id="top-bar">
+    <div class="hud-row">
+      <div class="brand-mini">
+        <div class="brand-crest">M</div>
+        <div>
+          <div class="brand-title">MONETA</div>
+          <div class="brand-sub" id="rank-label">Junior Booth Clerk</div>
+        </div>
+      </div>
+      <div class="hud-stats">
+        <div class="stat-pill"><span class="lbl">Day</span><span class="val" id="hud-day">1</span></div>
+        <div class="stat-pill"><span class="lbl">Profit</span><span class="val" id="hud-cash">$0</span></div>
+        <div class="stat-pill"><span class="lbl">Streak</span><span class="val" id="hud-streak">0</span></div>
+        <button class="icon-btn" id="btn-shop" title="Upgrades">⚙</button>
+        <button class="icon-btn" id="btn-mute" title="Audio">🔊</button>
+      </div>
+    </div>
+
+    <!-- 3D Rotating Brass Rate Cylinder -->
+    <div class="cylinder-housing">
+      <div class="drum-viewport" id="drum-tap" title="Tap to spin rate cylinder">
+        <div class="drum-rotor" id="drum-rotor">
+          <div class="drum-face" id="drum-face-0"></div>
+          <div class="drum-face" id="drum-face-1"></div>
+          <div class="drum-face" id="drum-face-2"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- CENTER COUNTER -->
+  <section id="counter-zone">
+    <div class="teller-window">
+      <div class="avatar-wrap">
+        <div class="avatar-frame" id="avatar-box"></div>
+        <span class="traveller-tag" id="traveller-tag">Express</span>
+      </div>
+      <div class="speech-col">
+        <div class="speech-meta">
+          <span class="traveller-name" id="traveller-name">Grand Terminal</span>
+          <span class="selected-cur-badge unset" id="picked-badge">Pick Currency</span>
+        </div>
+        <div class="speech-text" id="speech-text">Welcome to the Grand Exchange. Tap Play to open your window.</div>
+        <div class="patience-track"><div class="patience-fill" id="patience-fill"></div></div>
+      </div>
+    </div>
+
+    <div class="tray-stage">
+      <div class="marble-tray" id="marble-tray">
+        <div class="tray-subtotal" id="tray-subtotal" style="display:none"></div>
+        <div class="uv-beam" id="uv-beam"></div>
+        <div class="bills-fan" id="bills-fan"></div>
+      </div>
+      <div class="counter-actions">
+        <button class="action-btn btn-uv" id="btn-uv">🔍 UV Loupe</button>
+        <button class="action-btn btn-trick" id="btn-trick">⚠ Call Out Trick</button>
+        <button class="action-btn btn-ledger" id="btn-ledger">Ledger</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOTTOM DESK -->
+  <section id="desk-zone">
+    <div class="desk-tabs">
+      <button class="tab-btn active" id="tab-vault-btn">🏛 Vault Drawer</button>
+      <button class="tab-btn" id="tab-calc-btn">🧮 Adding Machine</button>
+    </div>
+
+    <!-- TAB 1: VAULT CURRENCY DRAWER -->
+    <div class="tab-panel active" id="tab-vault">
+      <div class="drawer-controls">
+        <input type="text" class="search-input" id="vault-search" placeholder="Search country, currency, or ISO (e.g. Japan, EUR)...">
+        <div class="region-pills" id="region-pills"></div>
+      </div>
+      <div class="vault-grid" id="vault-grid"></div>
+    </div>
+
+    <!-- TAB 2: 3D BRASS ADDING MACHINE & PAYOUT -->
+    <div class="tab-panel" id="tab-calc">
+      <div class="calc-layout">
+        <div class="displays-row">
+          <div class="odometer-box">
+            <div class="odo-lbl"><span>Calc</span><span id="mem-ind"></span></div>
+            <div class="odo-val" id="calc-disp">0</div>
+          </div>
+          <div class="odometer-box">
+            <div class="odo-lbl">
+              <span id="pay-lbl">Payout</span>
+              <button class="copy-btn" id="btn-copy">COPY →</button>
+            </div>
+            <div class="odo-val payout-num" id="pay-disp">0</div>
+          </div>
+        </div>
+
+        <div class="quick-add-row">
+          <button class="qa-btn" data-add="10">+10</button>
+          <button class="qa-btn" data-add="50">+50</button>
+          <button class="qa-btn" data-add="100" id="qa-100">+100</button>
+          <button class="qa-btn" data-add="500" id="qa-500">+500</button>
+          <button class="qa-btn" data-add="1000" id="qa-1000">+1K</button>
+        </div>
+
+        <div class="calc-grid">
+          <button class="k-btn clr" data-k="C">C</button>
+          <button class="k-btn mem" data-k="M+">M+</button>
+          <button class="k-btn mem" data-k="MR">MR</button>
+          <button class="k-btn op" data-k="/">÷</button>
+
+          <button class="k-btn" data-k="7">7</button>
+          <button class="k-btn" data-k="8">8</button>
+          <button class="k-btn" data-k="9">9</button>
+          <button class="k-btn op" data-k="*">×</button>
+
+          <button class="k-btn" data-k="4">4</button>
+          <button class="k-btn" data-k="5">5</button>
+          <button class="k-btn" data-k="6">6</button>
+          <button class="k-btn op" data-k="-">−</button>
+
+          <button class="k-btn" data-k="1">1</button>
+          <button class="k-btn" data-k="2">2</button>
+          <button class="k-btn" data-k="3">3</button>
+          <button class="k-btn op" data-k="+">+</button>
+        </div>
+
+        <div class="slide-row">
+          <button class="k-btn" style="width:46px;height:36px;font-size:13px" data-k="0">0</button>
+          <button class="k-btn" style="width:42px;height:36px;font-size:13px" data-k=".">.</button>
+          <button class="k-btn op" style="width:46px;height:36px;font-size:13px" data-k="=">=</button>
+          <button class="slide-payout-btn" id="btn-slide">Slide Payout</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- TITLE MODAL -->
+<div class="modal-backdrop open" id="title-screen">
+  <div class="title-card">
+    <div class="title-crest">M</div>
+    <div class="title-h1">MONETA</div>
+    <div class="title-sub">Grand Exchange</div>
+    <p class="title-desc">Count real global currencies across 112 nations, spot UV counterfeits, bust sly bluffers, and run the finest brass counter in the terminal.</p>
+    <button class="primary-btn" id="btn-start-career">Open Booth — Career</button>
+    <button class="secondary-btn" id="btn-start-rush">Quick Shift (Rush Mode)</button>
+    <button class="secondary-btn" id="btn-reset-save" style="opacity:0.75;font-size:10.5px;height:30px">Reset Career Save</button>
+    <div class="copyright">© 2026 USMAN STUDIOS • 100% OFFLINE</div>
+  </div>
+</div>
+
+<!-- SHIFT AUDIT MODAL -->
+<div class="modal-backdrop" id="audit-modal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="audit-title">Shift Audit Ledger</h2>
+      <span id="audit-day-badge" style="font-family:var(--mono);font-size:11px"></span>
+    </div>
+    <div class="modal-body" id="audit-body"></div>
+  </div>
+</div>
+
+<!-- UPGRADE WORKSHOP MODAL -->
+<div class="modal-backdrop" id="shop-modal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2>Booth Workshop</h2>
+      <button class="icon-btn" id="close-shop">✕</button>
+    </div>
+    <div class="modal-body" id="shop-body"></div>
+  </div>
+</div>
+
+<!-- RATE LEDGER MODAL -->
+<div class="modal-backdrop" id="ledger-modal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2>Official Rate Ledger</h2>
+      <button class="icon-btn" id="close-ledger">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="text" class="search-input" id="ledger-search" placeholder="Filter 112 countries (base: 1 USD)..." style="margin-bottom:8px">
+      <div id="ledger-list"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  // ===== REAL ENCYCLOPEDIA CURRENCY DATABASE (112 COUNTRIES, PER 1 USD) =====
+  const CURRENCIES = [{"id": "US", "country": "United States", "region": "Americas", "currency": "United States dollar", "code": "USD", "symbol": "$", "rate": 1.0, "year": 2024}, {"id": "EC", "country": "Ecuador", "region": "Americas", "currency": "United States dollar", "code": "USD", "symbol": "$", "rate": 1.0, "year": 2024}, {"id": "SV", "country": "El Salvador", "region": "Americas", "currency": "United States dollar", "code": "USD", "symbol": "$", "rate": 1.0, "year": 2024}, {"id": "GB", "country": "United Kingdom", "region": "Europe", "currency": "British pound", "code": "GBP", "symbol": "£", "rate": 0.78, "year": 2024}, {"id": "FR", "country": "France", "region": "Europe", "currency": "Euro", "code": "EUR", "symbol": "€", "rate": 0.92, "year": 2024}, {"id": "DE", "country": "Germany", "region": "Europe", "currency": "Euro", "code": "EUR", "symbol": "€", "rate": 0.92, "year": 2024}, {"id": "IT", "country": "Italy", "region": "Europe", "currency": "Euro", "code": "EUR", "symbol": "€", "rate": 0.92, "year": 2024}, {"id": "ES", "country": "Spain", "region": "Europe", "currency": "Euro", "code": "EUR", "symbol": "€", "rate": 0.92, "year": 2024}, {"id": "NL", "country": "Netherlands", "region": "Europe", "currency": "Euro", "code": "EUR", "symbol": "€", "rate": 0.92, "year": 2024}, {"id": "PT", "country": "Portugal", "region": "Europe", "currency": "Euro", "code": "EUR", "symbol": "€", "rate": 0.92, "year": 2024}, {"id": "IE", "country": "Ireland", "region": "Europe", "currency": "Euro", "code": "EUR", "symbol": "€", "rate": 0.92, "year": 2024}, {"id": "AT", "country": "Austria", "region": "Europe", "currency": "Euro", "code": "EUR", "symbol": "€", "rate": 0.92, "year": 2024}, {"id": "BE", "country": "Belgium", "region": "Europe", "currency": "Euro", "code": "EUR", "symbol": "€", "rate": 0.92, "year": 2024}, {"id": "GR", "country": "Greece", "region": "Europe", "currency": "Euro", "code": "EUR", "symbol": "€", "rate": 0.92, "year": 2024}, {"id": "FI", "country": "Finland", "region": "Europe", "currency": "Euro", "code": "EUR", "symbol": "€", "rate": 0.92, "year": 2024}, {"id": "CH", "country": "Switzerland", "region": "Europe", "currency": "Swiss franc", "code": "CHF", "symbol": "Fr", "rate": 0.88, "year": 2024}, {"id": "SE", "country": "Sweden", "region": "Europe", "currency": "Swedish krona", "code": "SEK", "symbol": "kr", "rate": 10.6, "year": 2024}, {"id": "NO", "country": "Norway", "region": "Europe", "currency": "Norwegian krone", "code": "NOK", "symbol": "kr", "rate": 10.7, "year": 2024}, {"id": "DK", "country": "Denmark", "region": "Europe", "currency": "Danish krone", "code": "DKK", "symbol": "kr", "rate": 6.89, "year": 2024}, {"id": "PL", "country": "Poland", "region": "Europe", "currency": "Polish złoty", "code": "PLN", "symbol": "zł", "rate": 3.98, "year": 2024}, {"id": "CZ", "country": "Czech Republic", "region": "Europe", "currency": "Czech koruna", "code": "CZK", "symbol": "Kč", "rate": 23.2, "year": 2024}, {"id": "HU", "country": "Hungary", "region": "Europe", "currency": "Hungarian forint", "code": "HUF", "symbol": "Ft", "rate": 366, "year": 2024}, {"id": "RO", "country": "Romania", "region": "Europe", "currency": "Romanian leu", "code": "RON", "symbol": "lei", "rate": 4.6, "year": 2024}, {"id": "BG", "country": "Bulgaria", "region": "Europe", "currency": "Bulgarian lev", "code": "BGN", "symbol": "лв", "rate": 1.81, "year": 2024}, {"id": "UA", "country": "Ukraine", "region": "Europe", "currency": "Ukrainian hryvnia", "code": "UAH", "symbol": "₴", "rate": 40.2, "year": 2024}, {"id": "RU", "country": "Russia", "region": "Europe", "currency": "Russian ruble", "code": "RUB", "symbol": "₽", "rate": 85.2, "year": 2023}, {"id": "IS", "country": "Iceland", "region": "Europe", "currency": "Icelandic króna", "code": "ISK", "symbol": "kr", "rate": 138, "year": 2024}, {"id": "RS", "country": "Serbia", "region": "Europe", "currency": "Serbian dinar", "code": "RSD", "symbol": "din", "rate": 108, "year": 2024}, {"id": "AL", "country": "Albania", "region": "Europe", "currency": "Albanian lek", "code": "ALL", "symbol": "L", "rate": 93.1, "year": 2024}, {"id": "BA", "country": "Bosnia and Herzegovina", "region": "Europe", "currency": "Bosnia and Herzegovina convertible mark", "code": "BAM", "symbol": "KM", "rate": 1.81, "year": 2024}, {"id": "BY", "country": "Belarus", "region": "Europe", "currency": "Belarusian ruble", "code": "BYN", "symbol": "Br", "rate": 3.25, "year": 2024}, {"id": "MD", "country": "Moldova", "region": "Europe", "currency": "Moldovan leu", "code": "MDL", "symbol": "L", "rate": 17.8, "year": 2024}, {"id": "AD", "country": "Andorra", "region": "Europe", "currency": "Euro", "code": "EUR", "symbol": "€", "rate": 0.92, "year": 2024}, {"id": "PK", "country": "Pakistan", "region": "Asia", "currency": "Pakistani rupee", "code": "PKR", "symbol": "Rs", "rate": 279, "year": 2024}, {"id": "IN", "country": "India", "region": "Asia", "currency": "Indian rupee", "code": "INR", "symbol": "₹", "rate": 83.7, "year": 2024}, {"id": "BD", "country": "Bangladesh", "region": "Asia", "currency": "Bangladeshi taka", "code": "BDT", "symbol": "Tk", "rate": 116, "year": 2024}, {"id": "LK", "country": "Sri Lanka", "region": "Asia", "currency": "Sri Lankan rupee", "code": "LKR", "symbol": "Rs", "rate": 328, "year": 2023}, {"id": "NP", "country": "Nepal", "region": "Asia", "currency": "Nepalese rupee", "code": "NPR", "symbol": "Rs", "rate": 134, "year": 2024}, {"id": "AF", "country": "Afghanistan", "region": "Asia", "currency": "Afghan afghani", "code": "AFN", "symbol": "Af", "rate": 76.8, "year": 2020}, {"id": "JP", "country": "Japan", "region": "Asia", "currency": "Japanese yen", "code": "JPY", "symbol": "¥", "rate": 151, "year": 2024}, {"id": "CN", "country": "China", "region": "Asia", "currency": "Chinese yuan", "code": "CNY", "symbol": "¥", "rate": 7.2, "year": 2024}, {"id": "KR", "country": "South Korea", "region": "Asia", "currency": "South Korean won", "code": "KRW", "symbol": "₩", "rate": 1360, "year": 2024}, {"id": "SG", "country": "Singapore", "region": "Asia", "currency": "Singapore dollar", "code": "SGD", "symbol": "S$", "rate": 1.34, "year": 2024}, {"id": "MY", "country": "Malaysia", "region": "Asia", "currency": "Malaysian ringgit", "code": "MYR", "symbol": "RM", "rate": 4.58, "year": 2024}, {"id": "TH", "country": "Thailand", "region": "Asia", "currency": "Thai baht", "code": "THB", "symbol": "฿", "rate": 35.3, "year": 2024}, {"id": "ID", "country": "Indonesia", "region": "Asia", "currency": "Indonesian rupiah", "code": "IDR", "symbol": "Rp", "rate": 15900, "year": 2024}, {"id": "PH", "country": "Philippines", "region": "Asia", "currency": "Philippine peso", "code": "PHP", "symbol": "₱", "rate": 57.3, "year": 2024}, {"id": "VN", "country": "Vietnam", "region": "Asia", "currency": "Vietnamese đồng", "code": "VND", "symbol": "₫", "rate": 24200, "year": 2024}, {"id": "TW", "country": "Taiwan", "region": "Asia", "currency": "New Taiwan dollar", "code": "TWD", "symbol": "NT$", "rate": 32.1, "year": 2024}, {"id": "HK", "country": "Hong Kong", "region": "Asia", "currency": "Hong Kong dollar", "code": "HKD", "symbol": "HK$", "rate": 7.8, "year": 2024}, {"id": "KZ", "country": "Kazakhstan", "region": "Asia", "currency": "Kazakhstani tenge", "code": "KZT", "symbol": "₸", "rate": 469, "year": 2024}, {"id": "UZ", "country": "Uzbekistan", "region": "Asia", "currency": "Uzbekistani soʻm", "code": "UZS", "symbol": "soʻm", "rate": 12700, "year": 2024}, {"id": "MN", "country": "Mongolia", "region": "Asia", "currency": "Mongolian tögrög", "code": "MNT", "symbol": "₮", "rate": 3390, "year": 2024}, {"id": "KH", "country": "Cambodia", "region": "Asia", "currency": "Cambodian riel", "code": "KHR", "symbol": "៛", "rate": 4070, "year": 2024}, {"id": "LA", "country": "Laos", "region": "Asia", "currency": "Lao kip", "code": "LAK", "symbol": "₭", "rate": 17700, "year": 2023}, {"id": "MM", "country": "Myanmar", "region": "Asia", "currency": "Burmese kyat", "code": "MMK", "symbol": "K", "rate": 2100, "year": 2023}, {"id": "BT", "country": "Bhutan", "region": "Asia", "currency": "Bhutanese ngultrum", "code": "BTN", "symbol": "Nu", "rate": 83.7, "year": 2024}, {"id": "MV", "country": "Maldives", "region": "Asia", "currency": "Maldivian rufiyaa", "code": "MVR", "symbol": "Rf", "rate": 15.4, "year": 2024}, {"id": "SA", "country": "Saudi Arabia", "region": "Middle East", "currency": "Saudi riyal", "code": "SAR", "symbol": "SR", "rate": 3.75, "year": 2024}, {"id": "AE", "country": "United Arab Emirates", "region": "Middle East", "currency": "United Arab Emirates dirham", "code": "AED", "symbol": "DH", "rate": 3.67, "year": 2024}, {"id": "QA", "country": "Qatar", "region": "Middle East", "currency": "Qatari riyal", "code": "QAR", "symbol": "QR", "rate": 3.64, "year": 2024}, {"id": "KW", "country": "Kuwait", "region": "Middle East", "currency": "Kuwaiti dinar", "code": "KWD", "symbol": "KD", "rate": 0.31, "year": 2024}, {"id": "BH", "country": "Bahrain", "region": "Middle East", "currency": "Bahraini dinar", "code": "BHD", "symbol": "BD", "rate": 0.38, "year": 2024}, {"id": "OM", "country": "Oman", "region": "Middle East", "currency": "Omani rial", "code": "OMR", "symbol": "OR", "rate": 0.38, "year": 2024}, {"id": "JO", "country": "Jordan", "region": "Middle East", "currency": "Jordanian dinar", "code": "JOD", "symbol": "JD", "rate": 0.71, "year": 2024}, {"id": "IL", "country": "Israel", "region": "Middle East", "currency": "Israeli new shekel", "code": "ILS", "symbol": "₪", "rate": 3.7, "year": 2024}, {"id": "TR", "country": "Turkey", "region": "Middle East", "currency": "Turkish lira", "code": "TRY", "symbol": "₺", "rate": 32.8, "year": 2024}, {"id": "EG", "country": "Egypt", "region": "Middle East", "currency": "Egyptian pound", "code": "EGP", "symbol": "E£", "rate": 45.3, "year": 2024}, {"id": "IQ", "country": "Iraq", "region": "Middle East", "currency": "Iraqi dinar", "code": "IQD", "symbol": "ID", "rate": 1300, "year": 2024}, {"id": "IR", "country": "Iran", "region": "Middle East", "currency": "Iranian rial", "code": "IRR", "symbol": "Rl", "rate": 42000, "year": 2023}, {"id": "LB", "country": "Lebanon", "region": "Middle East", "currency": "Lebanese pound", "code": "LBP", "symbol": "L£", "rate": 89500, "year": 2024}, {"id": "AZ", "country": "Azerbaijan", "region": "Middle East", "currency": "Azerbaijani manat", "code": "AZN", "symbol": "₼", "rate": 1.7, "year": 2024}, {"id": "AM", "country": "Armenia", "region": "Middle East", "currency": "Armenian dram", "code": "AMD", "symbol": "֏", "rate": 393, "year": 2024}, {"id": "CA", "country": "Canada", "region": "Americas", "currency": "Canadian dollar", "code": "CAD", "symbol": "C$", "rate": 1.37, "year": 2024}, {"id": "MX", "country": "Mexico", "region": "Americas", "currency": "Mexican peso", "code": "MXN", "symbol": "$", "rate": 18.3, "year": 2024}, {"id": "BR", "country": "Brazil", "region": "Americas", "currency": "Brazilian real", "code": "BRL", "symbol": "R$", "rate": 5.39, "year": 2024}, {"id": "AR", "country": "Argentina", "region": "Americas", "currency": "Argentine peso", "code": "ARS", "symbol": "$", "rate": 915, "year": 2024}, {"id": "CL", "country": "Chile", "region": "Americas", "currency": "Chilean peso", "code": "CLP", "symbol": "$", "rate": 944, "year": 2024}, {"id": "CO", "country": "Colombia", "region": "Americas", "currency": "Colombian peso", "code": "COP", "symbol": "$", "rate": 4070, "year": 2024}, {"id": "PE", "country": "Peru", "region": "Americas", "currency": "Peruvian sol", "code": "PEN", "symbol": "S/", "rate": 3.74, "year": 2023}, {"id": "UY", "country": "Uruguay", "region": "Americas", "currency": "Uruguayan peso", "code": "UYU", "symbol": "$U", "rate": 40.2, "year": 2024}, {"id": "BO", "country": "Bolivia", "region": "Americas", "currency": "Bolivian boliviano", "code": "BOB", "symbol": "Bs", "rate": 6.91, "year": 2024}, {"id": "PY", "country": "Paraguay", "region": "Americas", "currency": "Paraguayan guaraní", "code": "PYG", "symbol": "₲", "rate": 7560, "year": 2024}, {"id": "CR", "country": "Costa Rica", "region": "Americas", "currency": "Costa Rican colón", "code": "CRC", "symbol": "₡", "rate": 515, "year": 2024}, {"id": "GT", "country": "Guatemala", "region": "Americas", "currency": "Guatemalan quetzal", "code": "GTQ", "symbol": "Q", "rate": 7.76, "year": 2024}, {"id": "JM", "country": "Jamaica", "region": "Americas", "currency": "Jamaican dollar", "code": "JMD", "symbol": "J$", "rate": 156, "year": 2024}, {"id": "DO", "country": "Dominican Republic", "region": "Americas", "currency": "Dominican peso", "code": "DOP", "symbol": "RD$", "rate": 59.6, "year": 2024}, {"id": "BS", "country": "Bahamas", "region": "Americas", "currency": "Bahamian dollar", "code": "BSD", "symbol": "B$", "rate": 1.0, "year": 2024}, {"id": "BB", "country": "Barbados", "region": "Americas", "currency": "Barbadian dollar", "code": "BBD", "symbol": "Bds$", "rate": 2.0, "year": 2024}, {"id": "AG", "country": "Antigua and Barbuda", "region": "Americas", "currency": "Eastern Caribbean dollar", "code": "XCD", "symbol": "EC$", "rate": 2.7, "year": 2024}, {"id": "ZA", "country": "South Africa", "region": "Africa", "currency": "South African rand", "code": "ZAR", "symbol": "R", "rate": 18.3, "year": 2024}, {"id": "NG", "country": "Nigeria", "region": "Africa", "currency": "Nigerian naira", "code": "NGN", "symbol": "₦", "rate": 1480, "year": 2024}, {"id": "KE", "country": "Kenya", "region": "Africa", "currency": "Kenyan shilling", "code": "KES", "symbol": "KSh", "rate": 135, "year": 2024}, {"id": "GH", "country": "Ghana", "region": "Africa", "currency": "Ghanaian cedi", "code": "GHS", "symbol": "₵", "rate": 11.0, "year": 2023}, {"id": "DZ", "country": "Algeria", "region": "Africa", "currency": "Algerian dinar", "code": "DZD", "symbol": "DA", "rate": 134, "year": 2024}, {"id": "TN", "country": "Tunisia", "region": "Africa", "currency": "Tunisian dinar", "code": "TND", "symbol": "DT", "rate": 3.11, "year": 2024}, {"id": "ET", "country": "Ethiopia", "region": "Africa", "currency": "Ethiopian birr", "code": "ETB", "symbol": "Br", "rate": 54.6, "year": 2023}, {"id": "TZ", "country": "Tanzania", "region": "Africa", "currency": "Tanzanian shilling", "code": "TZS", "symbol": "TSh", "rate": 2600, "year": 2024}, {"id": "UG", "country": "Uganda", "region": "Africa", "currency": "Ugandan shilling", "code": "UGX", "symbol": "USh", "rate": 3760, "year": 2024}, {"id": "SN", "country": "Senegal", "region": "Africa", "currency": "West African CFA franc", "code": "XOF", "symbol": "CFA", "rate": 606, "year": 2024}, {"id": "CI", "country": "Cote d'Ivoire", "region": "Africa", "currency": "West African CFA franc", "code": "XOF", "symbol": "CFA", "rate": 606, "year": 2024}, {"id": "CM", "country": "Cameroon", "region": "Middle East", "currency": "Central African CFA franc", "code": "XAF", "symbol": "FCFA", "rate": 606, "year": 2024}, {"id": "MU", "country": "Mauritius", "region": "Africa", "currency": "Mauritian rupee", "code": "MUR", "symbol": "Rs", "rate": 46.4, "year": 2024}, {"id": "AO", "country": "Angola", "region": "Middle East", "currency": "Angolan kwanza", "code": "AOA", "symbol": "Kz", "rate": 870, "year": 2024}, {"id": "RW", "country": "Rwanda", "region": "Africa", "currency": "Rwandan franc", "code": "RWF", "symbol": "RF", "rate": 1320, "year": 2024}, {"id": "BW", "country": "Botswana", "region": "Africa", "currency": "Botswana pula", "code": "BWP", "symbol": "P", "rate": 13.6, "year": 2024}, {"id": "NA", "country": "Namibia", "region": "Africa", "currency": "Namibian dollar", "code": "NAD", "symbol": "N$", "rate": 18.3, "year": 2024}, {"id": "ZM", "country": "Zambia", "region": "Africa", "currency": "Zambian kwacha", "code": "ZMW", "symbol": "ZK", "rate": 26.2, "year": 2024}, {"id": "AU", "country": "Australia", "region": "Oceania", "currency": "Australian dollar", "code": "AUD", "symbol": "A$", "rate": 1.51, "year": 2024}, {"id": "NZ", "country": "New Zealand", "region": "Oceania", "currency": "New Zealand dollar", "code": "NZD", "symbol": "NZ$", "rate": 1.65, "year": 2024}, {"id": "FJ", "country": "Fiji", "region": "Oceania", "currency": "Fijian dollar", "code": "FJD", "symbol": "FJ$", "rate": 2.27, "year": 2024}, {"id": "PG", "country": "Papua New Guinea", "region": "Oceania", "currency": "Papua New Guinean kina", "code": "PGK", "symbol": "K", "rate": 3.59, "year": 2023}];
+
+  const REGIONS = ["All", "Europe", "Asia", "Middle East", "Americas", "Africa", "Oceania"];
+  const REGION_COLORS = {
+    "Europe": "#2F5073",
+    "Asia": "#8B2F3C",
+    "Middle East": "#9B6D21",
+    "Americas": "#1F645A",
+    "Africa": "#6A4227",
+    "Oceania": "#3E4F7A"
+  };
+
+  const BILL_PALETTES = {
+    USD: ["#2A5741", "#488164", "#E6F0E8"],
+    EUR: ["#2B4873", "#4A72AA", "#E8EFF9"],
+    GBP: ["#5A2B5F", "#87478E", "#F5EBF7"],
+    JPY: ["#3D5E6B", "#628C9C", "#EBF3F5"],
+    CHF: ["#8F2E28", "#BA4C44", "#FAECEB"],
+    CAD: ["#8B332A", "#B85348", "#F9ECEA"],
+    AUD: ["#8C6226", "#BA8C42", "#FAF3E6"],
+    PKR: ["#1F5C44", "#378566", "#E8F4EE"],
+    INR: ["#26666D", "#45919A", "#E9F5F6"],
+    SAR: ["#2A6242", "#478E65", "#EAF5EE"],
+    AED: ["#6F472B", "#9A6945", "#F6EFE9"],
+    TRY: ["#7A3641", "#A85663", "#F8ECEE"],
+    CNY: ["#8E2622", "#BA4540", "#FBECEB"],
+    KRW: ["#2B5A5F", "#4B868C", "#EBF5F6"],
+    DEFAULT: ["#4A3525", "#76573E", "#F4ECE4"]
+  };
+
+  const UPGRADES = [
+    { id: "memoryTape", name: "Dual-Register Memory Tape", cost: 120, desc: "Shows running USD subtotal badge on the marble tray for mixed piles." },
+    { id: "atlasHint", name: "Country Atlas Quick-Highlight", cost: 180, desc: "Highlights the traveller's target region pill inside your Vault Drawer." },
+    { id: "uvPrism", name: "Automated UV Prism Arch", cost: 260, desc: "Faintly glints brass on the tray whenever a forged note is present." },
+    { id: "expressDisp", name: "Express Banknote Dispenser", cost: 340, desc: "Unlocks instant +100, +500, and +1K payout keys for faster tips." },
+    { id: "diplomatWin", name: "Diplomat Private Window", cost: 480, desc: "Increases service fees & VIP tip bonuses by +35%." },
+    { id: "chandelier", name: "Grand Chandelier Buffer", cost: 600, desc: "Slows traveller patience drain by 25% on every shift." }
+  ];
+
+  const RANKS = [
+    { min: 0, title: "Junior Booth Clerk" },
+    { min: 300, title: "Terminal Cashier" },
+    { min: 800, title: "Senior FX Teller" },
+    { min: 1600, title: "Vault Authenticator" },
+    { min: 3000, title: "Chief Treasury Officer" },
+    { min: 5500, title: "Grand Exchange Director" }
+  ];
+
+  const TRAVELLER_NAMES = [
+    "Arthur Pendelton", "Zara Al-Mansoor", "Kenji Takahashi", "Elena Rostova",
+    "Mateo Delgado", "Amara Okafor", "Tariq Mahmood", "Claire Beaumont",
+    "Vikram Sethi", "Hanna Lindqvist", "Omar Hassan", "Sofia Conti",
+    "Lucas Meyer", "Nadia Karim", "Devon Brooks", "Mei-Ling Chen"
+  ];
+
+  const SAVE_KEY = "moneta_usman_v1";
+
+  // ===== AUDIO ENGINE (WEB AUDIO API) =====
+  let audioCtx = null;
+  let muted = false;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+
+  function tone(freq, dur, type = "sine", vol = 0.08, slide = 0) {
+    if (muted) return;
+    try {
+      ensureAudio();
+      if (!audioCtx) return;
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type;
+      const now = audioCtx.currentTime;
+      o.frequency.setValueAtTime(freq, now);
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, slide), now + dur);
+      g.gain.setValueAtTime(vol, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      o.connect(g);
+      g.connect(audioCtx.destination);
+      o.start(now);
+      o.stop(now + dur + 0.02);
+    } catch (e) {}
+  }
+
+  const SFX = {
+    key: () => tone(520, 0.045, "triangle", 0.06, 300),
+    drum: () => { tone(210, 0.08, "square", 0.035, 110); setTimeout(() => tone(310, 0.06, "triangle", 0.04, 180), 65); },
+    bill: () => tone(190, 0.07, "sawtooth", 0.02, 420),
+    uv: () => { tone(320, 0.28, "sine", 0.045, 760); setTimeout(() => tone(540, 0.2, "triangle", 0.03, 980), 120); },
+    stamp: () => tone(140, 0.14, "square", 0.09, 55),
+    coin: () => { tone(1046, 0.1, "sine", 0.07, 1318); setTimeout(() => tone(1318, 0.16, "sine", 0.06, 1568), 70); },
+    good: () => { tone(523, 0.1, "triangle", 0.07); setTimeout(() => tone(659, 0.1, "triangle", 0.07), 80); setTimeout(() => tone(784, 0.22, "triangle", 0.08), 160); },
+    bad: () => { tone(220, 0.16, "sawtooth", 0.07, 140); setTimeout(() => tone(160, 0.24, "sawtooth", 0.07, 95), 110); }
+  };
+
+  // ===== CANVAS COIN FOUNTAIN FX =====
+  const canvas = document.getElementById("fx-canvas");
+  const ctx = canvas.getContext("2d");
+  let particles = [];
+
+  function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener("resize", resizeCanvas);
+  resizeCanvas();
+
+  function spawnCoinFountain(count = 16) {
+    const cx = window.innerWidth / 2;
+    const cy = window.innerHeight * 0.44;
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        x: cx + (Math.random() - 0.5) * 40,
+        y: cy,
+        vx: (Math.random() - 0.5) * 6.5,
+        vy: -5 - Math.random() * 5.5,
+        r: 5 + Math.random() * 4,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 0.35,
+        life: 1,
+        color: i % 3 === 0 ? "#F7DF9C" : "#D8A94B"
+      });
+    }
+  }
+
+  function animateFx() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.28;
+      p.rot += p.vr;
+      p.life -= 0.017;
+      if (p.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.translate(p.x, p.y);
+      ctx.scale(Math.cos(p.rot), 1);
+      ctx.beginPath();
+      ctx.arc(0, 0, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = p.color;
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "#8E6721";
+      ctx.stroke();
+      ctx.restore();
+    }
+    requestAnimationFrame(animateFx);
+  }
+  animateFx();
+
+  // ===== STATE =====
+  const defaultSave = () => ({
+    day: 1,
+    cash: 0,
+    totalProfit: 0,
+    bestStreak: 0,
+    bustedTotal: 0,
+    servedTotal: 0,
+    upgrades: {}
+  });
+
+  let save = loadSave();
+  let mode = "career";
+  let activeRegion = "All";
+  let drumAngle = 0;
+  let drumIdx = 0;
+  let streak = 0;
+  let currentCustomer = null;
+  let pickedCurrency = null;
+  let uvScanned = false;
+  let shiftStats = null;
+  let customersPerShift = 5;
+  let shiftIndex = 0;
+  let patience = 100;
+  let patienceTimer = null;
+  let payoutVal = 0;
+
+  // Calc state
+  let calcStr = "0";
+  let calcMem = 0;
+  let calcFresh = true;
+
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) return Object.assign(defaultSave(), JSON.parse(raw));
+    } catch (e) {}
+    return defaultSave();
+  }
+  function persistSave() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
+  }
+
+  function getRank() {
+    let title = RANKS[0].title;
+    for (const r of RANKS) {
+      if (save.totalProfit >= r.min) title = r.title;
+    }
+    return title;
+  }
+
+  // ===== UI HELPERS =====
+  const $ = id => document.getElementById(id);
+
+  function toast(msg, type = "info") {
+    const el = $("toast");
+    el.textContent = msg;
+    el.className = "show " + type;
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove("show"), 2200);
+  }
+
+  function updateHUD() {
+    $("hud-day").textContent = mode === "rush" ? "RUSH" : save.day;
+    $("hud-cash").textContent = "$" + Math.round(save.cash);
+    $("hud-streak").textContent = streak;
+    $("rank-label").textContent = getRank();
+    const hasExp = !!save.upgrades.expressDisp;
+    ["qa-100","qa-500","qa-1000"].forEach(id => {
+      const el = $(id);
+      if (el) el.classList.toggle("locked", !hasExp);
+    });
+  }
+
+  function fmtNum(n) {
+    if (!Number.isFinite(n)) return "0";
+    if (Math.abs(n) >= 1000) return Math.round(n).toLocaleString("en-US");
+    if (Math.abs(n - Math.round(n)) < 0.005) return String(Math.round(n));
+    return n.toFixed(2).replace(/\.?0+$/, "");
+  }
+
+  // ===== 3D ROTATING BRASS RATE CYLINDER =====
+  const DRUM_GROUPS = [
+    ["EUR","GBP","CHF","JPY"],
+    ["PKR","INR","SAR","AED"],
+    ["CAD","AUD","TRY","KRW"],
+    ["CNY","SGD","EGP","BRL"],
+    ["MXN","ZAR","THB","NZD"]
+  ];
+
+  function renderDrumFaces() {
+    for (let f = 0; f < 3; f++) {
+      const grp = DRUM_GROUPS[(drumIdx + f) % DRUM_GROUPS.length];
+      const face = $("drum-face-" + f);
+      face.style.transform = `rotateX(${f * 120}deg) translateZ(11px)`;
+      face.innerHTML = grp.slice(0, 3).map(code => {
+        const c = CURRENCIES.find(x => x.code === code) || CURRENCIES[0];
+        return `<span class="rate-item"><span class="code">${c.code}</span>${c.rate}</span>`;
+      }).join("");
+    }
+  }
+
+  function spinDrum(highlightCode) {
+    drumIdx = (drumIdx + 1) % DRUM_GROUPS.length;
+    if (highlightCode) {
+      const c = CURRENCIES.find(x => x.code === highlightCode);
+      if (c) {
+        const faceIdx = (Math.floor(Math.abs(drumAngle) / 120) + 1) % 3;
+        const alt = DRUM_GROUPS[drumIdx].filter(x => x !== highlightCode).slice(0, 2);
+        const set = [highlightCode, ...alt];
+        $("drum-face-" + faceIdx).innerHTML = set.map(code => {
+          const obj = CURRENCIES.find(x => x.code === code) || c;
+          return `<span class="rate-item"><span class="code">${obj.code}</span>${obj.rate}</span>`;
+        }).join("");
+      }
+    } else {
+      renderDrumFaces();
+    }
+    drumAngle -= 120;
+    $("drum-rotor").style.transform = `rotateX(${drumAngle}deg)`;
+    SFX.drum();
+  }
+  renderDrumFaces();
+  $("drum-tap").addEventListener("click", () => spinDrum());
+
+  // ===== SVG ART GENERATORS =====
+  function makeAvatarSVG(seed, vip) {
+    const skins = ["#F0C8A0","#D9A276","#A66E4E","#EBC1A8","#82533B","#C68B59"];
+    const coats = vip ? ["#145C63","#4A1525"] : ["#2A3A4A","#5C2D2B","#3B4D38","#4A3828","#2E2744"];
+    const skin = skins[seed % skins.length];
+    const coat = coats[seed % coats.length];
+    const hat = seed % 2 === 0;
+    return `<svg viewBox="0 0 64 64">
+      <rect width="64" height="64" fill="#F3EADF"/>
+      <circle cx="32" cy="30" r="14" fill="${skin}"/>
+      <path d="M10 64 C12 46, 52 46, 54 64 Z" fill="${coat}"/>
+      <path d="M26 48 L32 58 L38 48 Z" fill="#FFFBF5"/>
+      <circle cx="27" cy="29" r="1.8" fill="#1E1918"/>
+      <circle cx="37" cy="29" r="1.8" fill="#1E1918"/>
+      <path d="M27 36 Q32 40 37 36" fill="none" stroke="#1E1918" stroke-width="1.8" stroke-linecap="round"/>
+      ${hat ? `<path d="M16 21 Q32 10 48 21 L50 23 L14 23 Z" fill="${coat}" stroke="#D8A94B" stroke-width="1.4"/>` : `<path d="M18 26 Q32 12 46 26" fill="none" stroke="#2A1B18" stroke-width="6" stroke-linecap="round"/>`}
+    </svg>`;
+  }
+
+  function makeBillSVG(bill, scanned) {
+    const pal = BILL_PALETTES[bill.code] || BILL_PALETTES.DEFAULT;
+    const isFake = bill.fake;
+    const wmColor = isFake ? "#C4362B" : "#145C63";
+    const wmText = isFake ? "VOID" : "VERIFIED";
+    return `<svg viewBox="0 0 180 96">
+      <rect x="1" y="1" width="178" height="94" rx="6" fill="${pal[2]}" stroke="${pal[0]}" stroke-width="3"/>
+      <rect x="7" y="7" width="166" height="82" rx="3" fill="none" stroke="${pal[1]}" stroke-width="1.5" stroke-dasharray="4 2"/>
+      <circle cx="90" cy="48" r="24" fill="${pal[1]}" fill-opacity="0.16" stroke="${pal[0]}" stroke-width="1"/>
+      <text x="16" y="25" font-family="Georgia,serif" font-size="15" font-weight="900" fill="${pal[0]}">${bill.symbol}${bill.amount}</text>
+      <text x="164" y="23" text-anchor="end" font-family="monospace" font-size="12" font-weight="800" fill="${pal[0]}">${bill.code}</text>
+      <text x="90" y="51" text-anchor="middle" font-family="Georgia,serif" font-size="18" font-weight="900" fill="${pal[0]}">${bill.amount}</text>
+      <text x="90" y="64" text-anchor="middle" font-family="Georgia,serif" font-size="6.5" letter-spacing="1.4" fill="${pal[1]}">USMAN STUDIOS MINT</text>
+      <text x="16" y="81" font-family="monospace" font-size="7.5" fill="${pal[0]}">${isFake ? "SN: 000-FAKE" : "SN: GE-" + (1000 + bill.serial)}</text>
+      ${scanned ? `<text x="162" y="81" text-anchor="end" font-family="monospace" font-size="8" font-weight="900" fill="${wmColor}">${wmText}</text>` : ""}
+    </svg>`;
+  }
+
+  // ===== VAULT DRAWER & LEDGER =====
+  function renderRegions() {
+    const box = $("region-pills");
+    box.innerHTML = "";
+    REGIONS.forEach(reg => {
+      const b = document.createElement("button");
+      b.className = "reg-pill" + (activeRegion === reg ? " active" : "");
+      if (save.upgrades.atlasHint && currentCustomer && currentCustomer.target.region === reg) {
+        b.classList.add("atlas-hint");
+      }
+      b.textContent = reg;
+      b.onclick = () => {
+        activeRegion = reg;
+        SFX.key();
+        renderRegions();
+        renderVault();
+      };
+      box.appendChild(b);
+    });
+  }
+
+  function renderVault() {
+    const q = ($("vault-search").value || "").trim().toLowerCase();
+    const list = CURRENCIES.filter(c => {
+      if (activeRegion !== "All" && c.region !== activeRegion) return false;
+      if (!q) return true;
+      return c.country.toLowerCase().includes(q) || c.code.toLowerCase().includes(q) || c.currency.toLowerCase().includes(q);
+    });
+    const grid = $("vault-grid");
+    grid.innerHTML = list.map(c => {
+      const col = REGION_COLORS[c.region] || "#5C4E4A";
+      const picked = pickedCurrency && pickedCurrency.id === c.id;
+      return `<button class="cur-slot ${picked ? 'picked' : ''}" data-cid="${c.id}">
+        <span class="cur-swatch" style="background:${col}"></span>
+        <span class="cur-info">
+          <div class="cur-country">${c.country}</div>
+          <div class="cur-sub">${c.currency}</div>
+        </span>
+        <span class="cur-rate-col">
+          <div class="cur-code">${c.code}</div>
+          <div class="cur-rate">${c.rate}</div>
+        </span>
+      </button>`;
+    }).join("");
+    grid.querySelectorAll(".cur-slot").forEach(btn => {
+      btn.onclick = () => {
+        const c = CURRENCIES.find(x => x.id === btn.dataset.cid);
+        if (!c) return;
+        pickedCurrency = c;
+        $("picked-badge").textContent = `${c.code} • ${c.country}`;
+        $("picked-badge").classList.remove("unset");
+        $("pay-lbl").textContent = `Payout (${c.code})`;
+        spinDrum(c.code);
+        renderVault();
+        toast(`Selected ${c.country} (${c.code} @ ${c.rate})`, "info");
+      };
+    });
+  }
+
+  $("vault-search").addEventListener("input", renderVault);
+
+  function renderLedger(filter = "") {
+    const q = filter.trim().toLowerCase();
+    const list = CURRENCIES.filter(c => !q || c.country.toLowerCase().includes(q) || c.code.toLowerCase().includes(q) || c.currency.toLowerCase().includes(q));
+    $("ledger-list").innerHTML = list.map(c =>
+      `<div class="ledger-row">
+        <div><strong>${c.country}</strong> <span style="color:var(--ink-muted)">(${c.currency})</span></div>
+        <div class="l-rate">1 USD = ${c.rate} ${c.code}</div>
+      </div>`
+    ).join("");
+  }
+  $("ledger-search").addEventListener("input", e => renderLedger(e.target.value));
+
+  // ===== TABS =====
+  function switchTab(tab) {
+    SFX.key();
+    const isVault = tab === "vault";
+    $("tab-vault-btn").classList.toggle("active", isVault);
+    $("tab-calc-btn").classList.toggle("active", !isVault);
+    $("tab-vault").classList.toggle("active", isVault);
+    $("tab-calc").classList.toggle("active", !isVault);
+  }
+  $("tab-vault-btn").onclick = () => switchTab("vault");
+  $("tab-calc-btn").onclick = () => switchTab("calc");
+
+  // ===== CALCULATOR & PAYOUT =====
+  function updateCalcUI() {
+    $("calc-disp").textContent = calcStr;
+    $("mem-ind").textContent = calcMem !== 0 ? "M:" + fmtNum(calcMem) : "";
+  }
+  function updatePayoutUI() {
+    $("pay-disp").textContent = fmtNum(payoutVal);
+  }
+
+  function evalCalc(expr) {
+    try {
+      const safe = expr.replace(/[^0-9+\-*/.()]/g, "");
+      if (!safe) return 0;
+      const val = Function(`"use strict"; return (${safe})`)();
+      return Number.isFinite(val) ? val : 0;
+    } catch (e) {
+      return 0;
+    }
+  }
+
+  document.querySelectorAll(".k-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      SFX.key();
+      const k = btn.dataset.k;
+      if (k === "C") {
+        calcStr = "0";
+        calcFresh = true;
+      } else if (k === "M+") {
+        calcMem += evalCalc(calcStr);
+        calcFresh = true;
+        toast(`Memory: ${fmtNum(calcMem)}`, "info");
+      } else if (k === "MR") {
+        calcStr = fmtNum(calcMem).replace(/,/g, "");
+        calcFresh = true;
+      } else if (k === "=") {
+        const res = evalCalc(calcStr);
+        calcStr = String(Number(res.toFixed(4)));
+        calcFresh = true;
+      } else if ("+-*/".includes(k)) {
+        if ("+-*/".includes(calcStr.slice(-1))) calcStr = calcStr.slice(0, -1) + k;
+        else calcStr += k;
+        calcFresh = false;
+      } else {
+        if (calcFresh || calcStr === "0") {
+          calcStr = k === "." ? "0." : k;
+          calcFresh = false;
+        } else {
+          calcStr += k;
+        }
+      }
+      updateCalcUI();
+    });
+  });
+
+  $("btn-copy").onclick = () => {
+    SFX.key();
+    payoutVal = Math.max(0, evalCalc(calcStr));
+    updatePayoutUI();
+    toast(`Copied ${fmtNum(payoutVal)} to payout`, "info");
+  };
+
+  document.querySelectorAll(".qa-btn").forEach(btn => {
+    btn.onclick = () => {
+      const amt = Number(btn.dataset.add);
+      if (amt >= 100 && !save.upgrades.expressDisp) {
+        toast("Buy Express Dispenser in Workshop (⚙)", "info");
+        return;
+      }
+      SFX.key();
+      payoutVal += amt;
+      updatePayoutUI();
+    };
+  });
+
+  // ===== CUSTOMER GENERATOR =====
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  function spawnCustomer() {
+    const day = mode === "rush" ? Math.max(5, Math.floor(shiftIndex / 2) + 3) : save.day;
+    const usd = CURRENCIES.find(c => c.code === "USD");
+    const majorFrom = ["EUR","GBP","CHF","CAD","AUD"].map(code => CURRENCIES.find(c => c.code === code)).filter(Boolean);
+    const targetPool = CURRENCIES.filter(c => c.code !== "USD");
+    const target = pick(targetPool);
+
+    let bills = [];
+    let trick = "none"; // none | fake | short | bluff
+    let claimText = "";
+    let speech = "";
+    let tag = "Express";
+    let vip = false;
+
+    const cleanAmts = [20, 50, 100, 200];
+    const roll = Math.random();
+
+    if (day <= 2) {
+      // Simple USD -> target
+      const amt = pick(cleanAmts);
+      bills.push({ code: "USD", symbol: "$", amount: amt, rate: 1, fake: false, serial: Math.floor(Math.random() * 8999) });
+      speech = `Hi! Here is <strong>$${amt} USD</strong>. I need currency for <strong>${target.country}</strong>.`;
+    } else if (day <= 4) {
+      // Transit flyers: non-USD major note
+      const src = roll < 0.7 ? pick(majorFrom) : usd;
+      const amt = pick([20, 50, 100]);
+      bills.push({ code: src.code, symbol: src.symbol, amount: amt, rate: src.rate, fake: false, serial: Math.floor(Math.random() * 8999) });
+      tag = "Transit";
+      speech = `Connecting flight! Swap this <strong>${src.symbol}${amt} ${src.code}</strong> for <strong>${target.country}</strong>.`;
+      if (roll < 0.28) {
+        trick = "bluff";
+        const trueUsd = amt / src.rate;
+        const trueOut = trueUsd * target.rate;
+        const bogus = Math.round(trueOut * 1.24);
+        tag = "Bluffer?";
+        speech = `Hurry! ${src.symbol}${amt} ${src.code} should be about <strong>${bogus} ${target.code}</strong> for <strong>${target.country}</strong>—just slide it!`;
+      }
+    } else {
+      // Day 5+: Mixed piles, decoys, counterfeits, short counts, bluffers
+      const isMixed = roll < 0.45;
+      if (isMixed) {
+        const src1 = usd;
+        const src2 = pick(majorFrom.filter(x => x.code !== target.code));
+        const a1 = pick([20, 50, 100]);
+        const a2 = pick([20, 40, 50]);
+        bills.push({ code: src1.code, symbol: src1.symbol, amount: a1, rate: src1.rate, fake: false, serial: Math.floor(Math.random() * 8999) });
+        bills.push({ code: src2.code, symbol: src2.symbol, amount: a2, rate: src2.rate, fake: false, serial: Math.floor(Math.random() * 8999) });
+        tag = "Mixed";
+        vip = true;
+        speech = `Combine these two notes (${src1.symbol}${a1} ${src1.code} + ${src2.symbol}${a2} ${src2.code}) into money for <strong>${target.country}</strong>.`;
+      } else {
+        const src = roll < 0.72 ? usd : pick(majorFrom);
+        const amt = pick([50, 100, 200]);
+        bills.push({ code: src.code, symbol: src.symbol, amount: amt, rate: src.rate, fake: false, serial: Math.floor(Math.random() * 8999) });
+        const d1 = pick(targetPool.filter(c => c.id !== target.id));
+        const d2 = pick(targetPool.filter(c => c.id !== target.id && c.id !== d1.id));
+        tag = "Decoy?";
+        speech = `Just flew past ${d1.country}, grabbed tea in ${d2.country}—quick, I need cash for <strong>${target.country}</strong>!`;
+      }
+
+      // Inject trickster ~38% of the time on Day 5+
+      const tr = Math.random();
+      if (tr < 0.16) {
+        trick = "fake";
+        bills[bills.length - 1].fake = true;
+        tag = "Inspect!";
+      } else if (tr < 0.28 && bills.length === 1 && bills[0].amount >= 100) {
+        trick = "short";
+        const claimed = bills[0].amount;
+        bills[0].amount = claimed === 200 ? 150 : 50;
+        speech = `Here's <strong>${bills[0].symbol}${claimed} ${bills[0].code}</strong>! Please exchange all of it for <strong>${target.country}</strong>.`;
+      } else if (tr < 0.38) {
+        trick = "bluff";
+        const usdSum = bills.reduce((s, b) => s + (b.amount / b.rate), 0);
+        const bogus = Math.round(usdSum * target.rate * 1.28);
+        speech += ` My buddy said it's <strong>${bogus} ${target.code}</strong>—hurry!`;
+      }
+    }
+
+    const totalUsd = bills.reduce((s, b) => s + (b.amount / b.rate), 0);
+    const expectedPayout = totalUsd * target.rate;
+
+    currentCustomer = {
+      name: pick(TRAVELLER_NAMES),
+      seed: Math.floor(Math.random() * 100),
+      bills,
+      target,
+      totalUsd,
+      expectedPayout,
+      trick,
+      tag,
+      vip
+    };
+
+    // Reset per-customer state
+    pickedCurrency = null;
+    uvScanned = false;
+    payoutVal = 0;
+    updatePayoutUI();
+    $("picked-badge").textContent = "Pick Currency";
+    $("picked-badge").classList.add("unset");
+    $("pay-lbl").textContent = "Payout";
+    $("avatar-box").innerHTML = makeAvatarSVG(currentCustomer.seed, vip);
+    $("traveller-name").textContent = currentCustomer.name;
+    $("traveller-tag").textContent = tag;
+    $("traveller-tag").className = "traveller-tag" + (vip ? " vip" : "");
+    $("speech-text").innerHTML = speech;
+
+    // Automated UV Prism Arch hint
+    $("marble-tray").classList.toggle("uv-glint", !!save.upgrades.uvPrism && trick === "fake");
+
+    // Dual-Register Memory Tape subtotal
+    const sub = $("tray-subtotal");
+    if (save.upgrades.memoryTape && bills.length > 1) {
+      sub.style.display = "block";
+      sub.textContent = `USD ≈ $${totalUsd.toFixed(2)}`;
+    } else {
+      sub.style.display = "none";
+    }
+
+    renderBills();
+    renderRegions();
+    renderVault();
+
+    // Start patience timer
+    patience = 100;
+    updatePatienceBar();
+    clearInterval(patienceTimer);
+    const drain = (save.upgrades.chandelier ? 0.55 : 0.78) * (mode === "rush" ? 1.35 : 1);
+    patienceTimer = setInterval(() => {
+      if (!currentCustomer) return;
+      patience -= drain;
+      updatePatienceBar();
+      if (patience <= 0) {
+        clearInterval(patienceTimer);
+        handleMistake("Traveller ran out of patience! (-$15)");
+        advanceOrEndShift();
+      }
+    }, 450);
+  }
+
+  function updatePatienceBar() {
+    const fill = $("patience-fill");
+    fill.style.width = Math.max(0, patience) + "%";
+    fill.classList.toggle("low", patience < 32);
+  }
+
+  function renderBills() {
+    const fan = $("bills-fan");
+    if (!currentCustomer) { fan.innerHTML = ""; return; }
+    fan.innerHTML = currentCustomer.bills.map((b, i) => {
+      const rot = (i - (currentCustomer.bills.length - 1) / 2) * 5;
+      const stampText = b.fake ? "FORGED!" : "REAL";
+      return `<div class="bill-card" data-bi="${i}" style="transform:rotate(${rot}deg);z-index:${i+1};animation-delay:${i*0.09}s">
+        ${makeBillSVG(b, uvScanned)}
+        <div class="bill-stamp ${b.fake ? '' : 'real'} ${uvScanned ? 'show' : ''}"><span>${stampText}</span></div>
+      </div>`;
+    }).join("");
+
+    fan.querySelectorAll(".bill-card").forEach(card => {
+      card.onclick = () => {
+        SFX.bill();
+        card.classList.toggle("selected-bill");
+      };
+    });
+  }
+
+  // ===== ACTIONS: UV LOUPE, CALL OUT TRICK, SLIDE PAYOUT =====
+  $("btn-uv").onclick = () => {
+    if (!currentCustomer) return;
+    SFX.uv();
+    const beam = $("uv-beam");
+    beam.classList.remove("sweep");
+    void beam.offsetWidth;
+    beam.classList.add("sweep");
+    setTimeout(() => {
+      uvScanned = true;
+      renderBills();
+      const hasFake = currentCustomer.bills.some(b => b.fake);
+      if (hasFake) {
+        SFX.stamp();
+        toast("FORGED BILL DETECTED! Tap CALL OUT TRICK!", "bad");
+      } else {
+        toast("UV watermarks look authentic.", "good");
+      }
+    }, 420);
+  };
+
+  $("btn-trick").onclick = () => {
+    if (!currentCustomer) return;
+    clearInterval(patienceTimer);
+    if (currentCustomer.trick !== "none") {
+      SFX.stamp();
+      SFX.coin();
+      spawnCoinFountain(20);
+      const bounty = Math.round((save.upgrades.diplomatWin ? 1.35 : 1) * (currentCustomer.trick === "fake" ? 45 : 35));
+      save.cash += bounty;
+      save.totalProfit += bounty;
+      save.bustedTotal += 1;
+      streak += 1;
+      save.bestStreak = Math.max(save.bestStreak, streak);
+      shiftStats.busted += 1;
+      shiftStats.fees += bounty;
+      const reason = currentCustomer.trick === "fake" ? "Forged note confiscated!" : currentCustomer.trick === "short" ? "Short-count caught!" : "Math bluff busted!";
+      toast(`${reason} +$${bounty} Bounty`, "good");
+      persistSave();
+      updateHUD();
+      advanceOrEndShift();
+    } else {
+      handleMistake("False accusation! Honest traveller offended (-$20)");
+      advanceOrEndShift();
+    }
+  };
+
+  $("btn-slide").onclick = () => {
+    if (!currentCustomer) return;
+    if (!pickedCurrency) {
+      toast("Pick the destination currency in Vault Drawer first!", "info");
+      switchTab("vault");
+      return;
+    }
+    clearInterval(patienceTimer);
+
+    // Check if trickster slipped past
+    if (currentCustomer.trick === "fake") {
+      handleMistake("You accepted a FORGED bill! (-$25)");
+      advanceOrEndShift();
+      return;
+    }
+
+    // Check shared currency / exact currency match
+    const rightCode = pickedCurrency.code === currentCustomer.target.code;
+    if (!rightCode) {
+      handleMistake(`Wrong currency! Needed ${currentCustomer.target.code} for ${currentCustomer.target.country}.`);
+      advanceOrEndShift();
+      return;
+    }
+
+    const expected = currentCustomer.expectedPayout;
+    const tol = Math.max(1, expected * 0.015);
+    if (Math.abs(payoutVal - expected) <= tol) {
+      const feeBase = currentCustomer.vip ? 30 : 20;
+      const speedTip = patience > 60 ? 12 : 4;
+      const mult = save.upgrades.diplomatWin ? 1.35 : 1;
+      const gain = Math.round((feeBase + speedTip) * mult);
+      SFX.good();
+      SFX.coin();
+      spawnCoinFountain(18);
+      save.cash += gain;
+      save.totalProfit += gain;
+      save.servedTotal += 1;
+      streak += 1;
+      save.bestStreak = Math.max(save.bestStreak, streak);
+      shiftStats.volume += Math.round(currentCustomer.totalUsd);
+      shiftStats.fees += Math.round(feeBase * mult);
+      shiftStats.tips += Math.round(speedTip * mult);
+      shiftStats.served += 1;
+      toast(`Exact payout! +$${gain} (Streak ${streak})`, "good");
+      persistSave();
+      updateHUD();
+    } else {
+      handleMistake(`Off count! True payout: ${fmtNum(expected)} ${currentCustomer.target.code}`);
+    }
+    advanceOrEndShift();
+  };
+
+  function handleMistake(msg) {
+    SFX.bad();
+    streak = 0;
+    const pen = 15;
+    save.cash = Math.max(0, save.cash - pen);
+    shiftStats.mistakes += pen;
+    persistSave();
+    updateHUD();
+    toast(msg, "bad");
+  }
+
+  function advanceOrEndShift() {
+    shiftIndex += 1;
+    if (mode === "career" && shiftIndex >= customersPerShift) {
+      currentCustomer = null;
+      openAuditModal();
+    } else if (mode === "rush" && shiftIndex >= 8) {
+      currentCustomer = null;
+      openAuditModal();
+    } else {
+      setTimeout(spawnCustomer, 650);
+    }
+  }
+
+  // ===== MODALS =====
+  function openAuditModal() {
+    const net = shiftStats.fees + shiftStats.tips - shiftStats.mistakes;
+    $("audit-title").textContent = mode === "rush" ? "Rush Shift Summary" : "End-of-Shift Audit Ledger";
+    $("audit-day-badge").textContent = mode === "rush" ? "RUSH" : `DAY ${save.day}`;
+    $("audit-body").innerHTML = `
+      <div style="text-align:center;font-family:var(--serif);color:var(--oxblood);font-weight:800;margin-bottom:8px">${getRank()}</div>
+      <div class="audit-row"><span>Travellers Served</span><span>${shiftStats.served}</span></div>
+      <div class="audit-row"><span>Exchange Volume</span><span>$${shiftStats.volume}</span></div>
+      <div class="audit-row"><span>Fees & Bounties</span><span>+$${shiftStats.fees}</span></div>
+      <div class="audit-row"><span>Speed Tips</span><span>+$${shiftStats.tips}</span></div>
+      <div class="audit-row"><span>Tricksters Busted</span><span>${shiftStats.busted}</span></div>
+      <div class="audit-row"><span>Shortages / Fines</span><span style="color:var(--red)">-$${shiftStats.mistakes}</span></div>
+      <div class="audit-row total"><span>Net Shift Profit</span><span>$${net}</span></div>
+      <div style="margin-top:14px;display:flex;flex-direction:column;gap:8px">
+        <button class="primary-btn" id="btn-next-shift">${mode === "rush" ? "Play Again" : "Start Day " + (save.day + 1)}</button>
+        <button class="secondary-btn" id="btn-open-shop-audit" style="color:var(--oxblood);border-color:var(--brass-lo);background:#EFE4D2">Open Upgrade Workshop ($${Math.round(save.cash)})</button>
+      </div>
+    `;
+    $("audit-modal").classList.add("open");
+    $("btn-next-shift").onclick = () => {
+      $("audit-modal").classList.remove("open");
+      if (mode === "career") { save.day += 1; persistSave(); }
+      startShift(mode);
+    };
+    $("btn-open-shop-audit").onclick = () => {
+      openShop();
+    };
+  }
+
+  function openShop() {
+    const body = $("shop-body");
+    body.innerHTML = `<div style="margin-bottom:8px;font-family:var(--mono);font-size:12px;font-weight:800;color:var(--teal)">Available Cash: $${Math.round(save.cash)}</div>` +
+      UPGRADES.map(u => {
+        const owned = !!save.upgrades[u.id];
+        const canBuy = !owned && save.cash >= u.cost;
+        return `<div class="upgrade-item">
+          <div class="up-info">
+            <div class="up-title">${u.name}</div>
+            <div class="up-desc">${u.desc}</div>
+          </div>
+          <button class="up-buy ${owned ? 'owned' : ''}" data-uid="${u.id}" ${owned || !canBuy ? 'disabled' : ''}>${owned ? 'OWNED' : '$' + u.cost}</button>
+        </div>`;
+      }).join("");
+
+    body.querySelectorAll(".up-buy").forEach(btn => {
+      btn.onclick = () => {
+        const u = UPGRADES.find(x => x.id === btn.dataset.uid);
+        if (!u || save.upgrades[u.id] || save.cash < u.cost) return;
+        save.cash -= u.cost;
+        save.upgrades[u.id] = true;
+        persistSave();
+        updateHUD();
+        SFX.coin();
+        toast(`Unlocked ${u.name}!`, "good");
+        openShop();
+      };
+    });
+    $("shop-modal").classList.add("open");
+  }
+
+  function startShift(newMode) {
+    mode = newMode;
+    shiftIndex = 0;
+    shiftStats = { served: 0, volume: 0, fees: 0, tips: 0, busted: 0, mistakes: 0 };
+    updateHUD();
+    spawnCustomer();
+  }
+
+  // Wire buttons
+  $("btn-start-career").onclick = () => {
+    ensureAudio();
+    SFX.good();
+    $("title-screen").classList.remove("open");
+    startShift("career");
+  };
+  $("btn-start-rush").onclick = () => {
+    ensureAudio();
+    SFX.good();
+    $("title-screen").classList.remove("open");
+    startShift("rush");
+  };
+  $("btn-reset-save").onclick = () => {
+    save = defaultSave();
+    persistSave();
+    streak = 0;
+    updateHUD();
+    toast("Career save cleared!", "info");
+  };
+  $("btn-shop").onclick = openShop;
+  $("close-shop").onclick = () => $("shop-modal").classList.remove("open");
+  $("btn-ledger").onclick = () => { renderLedger(""); $("ledger-modal").classList.add("open"); };
+  $("close-ledger").onclick = () => $("ledger-modal").classList.remove("open");
+  $("btn-mute").onclick = () => {
+    muted = !muted;
+    $("btn-mute").textContent = muted ? "🔇" : "🔊";
+  };
+
+  renderRegions();
+  renderVault();
+  updateHUD();
+})();
+</script>
+</body>
+</html>
